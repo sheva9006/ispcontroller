@@ -1,644 +1,249 @@
-<!DOCTYPE html>
-<html lang="tr" class="dark">
+<!doctype html>
+<html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>probe.tr — Türkiye ISS Erişim Takip Sistemi</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Inter ve JetBrains Mono Fontları -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            bg: '#0a0a0c',
-            surface: '#111114',
-            borderc: '#262626',
-            muted: '#8a8a93',
-          },
-        },
-      },
-    };
-  </script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Probe TR — Türkiye ISS Erişim Takibi</title>
   <style>
-    html {
-      scroll-behavior: smooth;
-    }
-    body {
-      background-color: #0a0a0c;
-      color: #ededef;
-    }
-    .pulse-dot {
-      animation: pulse-green 2.2s infinite;
-    }
-    @keyframes pulse-green {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
-    }
-    .row-hover:hover {
-      background-color: rgba(255, 255, 255, 0.03);
-    }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0a0a0c; }
-    ::-webkit-scrollbar-thumb { background: #262626; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
-  </style>
-</head>
-<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-white selection:text-black">
-
-  <!-- =========================================================
-       1. HOMEPAGE GÖRÜNÜMÜ (Giriş Yapmamış Kullanıcı)
-       ========================================================= -->
-  <div id="homepageView" class="flex-1 flex flex-col min-h-screen">
-    <!-- Üst Çubuk -->
-    <header class="border-b border-borderc bg-bg/90 backdrop-blur sticky top-0 z-30">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-        <a href="#" class="flex items-center gap-2 font-mono font-semibold text-sm tracking-tight text-white">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>probe<span class="text-muted">.tr</span></span>
-        </a>
-        <div class="flex items-center gap-2">
-          <button
-            onclick="openAuthModal('login')"
-            class="px-3 py-1.5 rounded-md border border-transparent hover:border-borderc text-xs font-medium text-gray-300 hover:text-white transition cursor-pointer"
-          >
-            Giriş Yap
-          </button>
-          <button
-            onclick="openAuthModal('register')"
-            class="px-3.5 py-1.5 rounded-md bg-white text-black hover:bg-gray-200 text-xs font-semibold transition cursor-pointer"
-          >
-            Kayıt Ol
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <!-- Hero Bölümü -->
-    <main class="flex-1">
-      <section class="max-w-5xl mx-auto px-4 sm:px-6 pt-20 pb-20 sm:pt-28 sm:pb-24">
-        <div class="max-w-2xl mx-auto text-center">
-          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded border border-borderc bg-surface text-[11px] font-mono text-gray-400 mb-6">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
-            <span>DNS · TLS/SNI · HTTP Çoklu ISS Doğrulama</span>
-          </div>
-          <h1 class="text-3xl sm:text-5xl font-semibold tracking-tight text-white leading-[1.12]">
-            Türkiye ISS erişim engellerini anlık takip edin.
-          </h1>
-          <p class="mt-5 text-sm sm:text-base text-muted leading-relaxed">
-            Türk Telekom, TurkNet ve Vodafone hatlarından DNS, TLS/SNI ve HTTP kontrolleri ile çoklu doğrulama yapın. Yanlış alarmları eleyin, yalnızca doğrulanmış kesintilerde webhook veya Telegram bildirimi alın.
-          </p>
-          <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <button
-              onclick="openAuthModal('register')"
-              class="px-5 py-2.5 rounded-md bg-white text-black hover:bg-gray-200 text-sm font-semibold transition cursor-pointer"
-            >
-              Hemen Başla
-            </button>
-            <button
-              onclick="openAuthModal('login')"
-              class="px-5 py-2.5 rounded-md border border-borderc bg-surface hover:border-gray-500 text-sm font-medium text-gray-200 transition cursor-pointer"
-            >
-              Giriş Yap
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3 Adımlı Minimalist Nasıl Çalışır Şeridi -->
-      <section id="nasil-calisir" class="border-t border-borderc">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
-          <div class="font-mono text-xs text-muted mb-6 uppercase tracking-wider">Nasıl Çalışır</div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <article class="p-5 rounded-lg border border-borderc bg-surface flex flex-col justify-between">
-              <div>
-                <div class="font-mono text-xs text-muted mb-3">01 / Domain Ekle</div>
-                <h2 class="text-sm sm:text-base font-medium text-white mb-1.5">İzlenecek adresi tanımlayın</h2>
-                <p class="text-xs text-muted leading-relaxed">
-                  Panelden alan adınızı ve isteğe bağlı webhook adresinizi ekleyin.
-                </p>
-              </div>
-            </article>
-
-            <article class="p-5 rounded-lg border border-borderc bg-surface flex flex-col justify-between">
-              <div>
-                <div class="font-mono text-xs text-muted mb-3">02 / Çoklu ISS Kontrolü</div>
-                <h2 class="text-sm sm:text-base font-medium text-white mb-1.5">Farklı hatlardan doğrulayın</h2>
-                <p class="text-xs text-muted leading-relaxed">
-                  Türk Telekom, TurkNet ve Vodafone probe’ları DNS, TLS/SNI ve HTTP yanıtlarını ölçer.
-                </p>
-              </div>
-            </article>
-
-            <article class="p-5 rounded-lg border border-borderc bg-surface flex flex-col justify-between">
-              <div>
-                <div class="font-mono text-xs text-muted mb-3">03 / Doğrulanmış Uyarı</div>
-                <h2 class="text-sm sm:text-base font-medium text-white mb-1.5">Ham log ve anlık bildirim</h2>
-                <p class="text-xs text-muted leading-relaxed">
-                  Geçici zaman aşımları elenir; çoğunluk onayıyla monospace tanı logu ve bildirim üretilir.
-                </p>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- Alt Bilgi -->
-    <footer class="border-t border-borderc bg-bg">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between text-[11px] font-mono text-muted">
-        <span>probe.tr — Türkiye ISS Erişim Takibi</span>
-        <span>DNS · TLS/SNI · HTTP</span>
-      </div>
-    </footer>
-  </div>
-
-  <!-- =========================================================
-       2. GİRİŞ SONRASI PANEL GÖRÜNÜMÜ (Mevcut yapı korundu)
-       ========================================================= -->
-  <div id="dashboardView" class="hidden flex-1 flex flex-col min-h-screen">
-              </button>
-              <p class="mt-3 text-center text-[11px] font-mono text-muted">
-                Yıllık tek seferlik faturalandırma · İstediğiniz zaman iptal
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- =========================================================
-       3. GİRİŞ / ÜYE OL MODALI
-       ========================================================= -->
-  <div id="authModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-    <div class="w-full max-w-sm rounded-lg border border-borderc bg-surface overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-borderc flex items-center justify-between bg-bg">
-        <span class="font-mono text-xs font-semibold text-white uppercase tracking-wider" id="authModalTitle">Giriş Yap</span>
-        <button onclick="closeAuthModal()" class="text-muted hover:text-white font-mono text-xs cursor-pointer">Kapat</button>
-      </div>
-      <form id="authForm" class="p-5 space-y-4">
-        <div class="flex rounded-md border border-borderc bg-bg p-1 text-xs font-mono">
-          <button type="button" id="modeLoginBtn" onclick="setAuthMode('login')" class="flex-1 py-1.5 rounded bg-surface text-white cursor-pointer">
-            Giriş Yap
-          </button>
-          <button type="button" id="modeRegisterBtn" onclick="setAuthMode('register')" class="flex-1 py-1.5 rounded text-muted hover:text-gray-200 cursor-pointer">
-            Üye Ol
-          </button>
-        </div>
-        <div class="space-y-1">
-          <label class="text-xs font-mono text-muted">E-posta</label>
-          <input
-            id="authEmail"
-            type="email"
-            required
-            placeholder="gelistirici@ornek.com"
-            class="w-full px-3 py-2 rounded-md bg-bg border border-borderc text-sm font-mono text-white focus:outline-none focus:border-gray-500"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-xs font-mono text-muted">Şifre</label>
-          <input
-            id="authPassword"
-            type="password"
-            required
-            minlength="4"
-            placeholder="••••••••"
-            class="w-full px-3 py-2 rounded-md bg-bg border border-borderc text-sm font-mono text-white focus:outline-none focus:border-gray-500"
-          />
-        </div>
-        <button
-          type="submit"
-          id="authSubmitBtn"
-          class="w-full py-2.5 rounded-md bg-white text-black hover:bg-gray-200 text-xs font-semibold transition cursor-pointer"
-        >
-          Giriş Yap
-        </button>
-        <p class="text-[11px] font-mono text-muted text-center">
-          Demo giriş: herhangi bir e-posta ve 4+ karakter şifre ile panele geçebilirsiniz.
-        </p>
-      </form>
-    </div>
-  </div>
-
-  <!-- =========================================================
-       4. TANILAMA LOG MODALI (DNS / TLS / HTTP)
-       ========================================================= -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-    <div class="w-full max-w-2xl rounded-lg border border-borderc bg-surface overflow-hidden flex flex-col max-h-[90vh]">
-      <div class="px-5 py-3.5 border-b border-borderc flex items-center justify-between bg-bg">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span class="font-mono text-sm font-semibold text-white truncate" id="detailDomain">example.com</span>
-          <span id="detailBadge"></span>
-        </div>
-        <button onclick="closeDetailModal()" class="text-muted hover:text-white font-mono text-xs px-2 py-1 rounded border border-transparent hover:border-borderc cursor-pointer">
-          [ESC] Kapat
-        </button>
-      </div>
-      <div class="p-5 overflow-y-auto space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs">
-          <div class="p-3 rounded-md border border-borderc bg-bg">
-            <div class="text-muted text-[11px]">DNS (Sistem vs 1.1.1.1)</div>
-            <div id="detailDnsCompare" class="text-gray-200 mt-1 break-all">-</div>
-          </div>
-          <div class="p-3 rounded-md border border-borderc bg-bg">
-            <div class="text-muted text-[11px]">TLS / SNI</div>
-            <div id="detailTls" class="text-gray-200 mt-1">-</div>
-          </div>
-          <div class="p-3 rounded-md border border-borderc bg-bg">
-            <div class="text-muted text-[11px]">HTTP &amp; Tekrar</div>
-            <div id="detailHttp" class="text-gray-200 mt-1">-</div>
-          </div>
-        </div>
-
-        <div>
-          <div class="text-[11px] font-mono uppercase tracking-wider text-muted mb-1.5">Probe Tanı Logu</div>
-          <pre id="detailLog" class="p-4 rounded-md border border-borderc bg-bg text-xs font-mono text-gray-300 leading-relaxed overflow-x-auto whitespace-pre-wrap"></pre>
-        </div>
-
-        <div id="detailWebhookRow" class="hidden text-xs font-mono text-muted border-t border-borderc pt-3">
-          Webhook: <span id="detailWebhook" class="text-gray-200"></span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const STORAGE_KEY_USER = 'probe_tr_user';
-    const STORAGE_KEY_DOMAINS = 'probe_tr_domains';
-
-    let currentUser = null;
-    let authMode = 'login';
-
-    const seedDomains = [
-      {
-        id: 'd-1',
-        domain: 'example.com',
-        webhook: null,
-        tt: 'OK',
-        tn: 'OK',
-        vf: 'OK',
-        dns: 'OK',
-        lastChecked: 'az önce',
-        status: 'OK',
-        details: {
-          dnsSystem: '93.184.216.34 (14ms)',
-          dnsCloudflare: '93.184.216.34 (11ms)',
-          tls: 'TLSv1.3 / SNI doğrulandı',
-          http: 'HTTP 200 — 0/2 timeout',
-          log: [
-            '[probe:ist-tt-01] DNS(system) example.com -> 93.184.216.34 (14ms)',
-            '[probe:ist-tt-01] DNS(1.1.1.1) example.com -> 93.184.216.34 (11ms)',
-            '[probe:ist-tt-01] TCP 443 + TLSv1.3 handshake OK (28ms)',
-            '[probe:ist-tn-02] HTTP GET https://example.com -> 200 OK (61ms)',
-            '[probe:ank-vf-01] HTTP GET https://example.com -> 200 OK (74ms)',
-            '[verdict] 3/3 probe erişilebilir -> OK',
-          ].join('\n'),
-        },
-      },
-      {
-        id: 'd-2',
-        domain: 'wikipedia.org',
-        webhook: null,
-        tt: 'TIMEOUT_TLS',
-        tn: 'OK',
-        vf: 'OK',
-        dns: 'OK',
-        lastChecked: '2 dk önce',
-        status: 'ŞÜPHELİ',
-        details: {
-          dnsSystem: '185.15.59.224 (18ms)',
-          dnsCloudflare: '185.15.59.224 (12ms)',
-          tls: 'TT hattında SNI zaman aşımı',
-          http: 'TT: 2/2 tekrar timeout | TN/VF: 200',
-          log: [
-            '[probe:ist-tt-01] DNS(system) wikipedia.org -> 185.15.59.224 (18ms)',
-            '[probe:ist-tt-01] TCP 443 connect OK (41ms)',
-            '[probe:ist-tt-01] TLS ClientHello -> TIMEOUT_TLS (5000ms)',
-            '[probe:ist-tt-01] retry #1 -> TIMEOUT_TLS (5000ms)',
-            '[probe:ist-tn-02] HTTP GET https://wikipedia.org -> 200 OK (88ms)',
-            '[probe:ank-vf-01] HTTP GET https://wikipedia.org -> 200 OK (95ms)',
-            '[verdict] 1/3 probe sorunlu (çoğunluk onayı yok) -> ŞÜPHELİ',
-          ].join('\n'),
-        },
-      },
-      {
-        id: 'd-3',
-        domain: 'github.com',
-        webhook: null,
-        tt: 'OK',
-        tn: 'OK',
-        vf: 'OK',
-        dns: 'OK',
-        lastChecked: '4 dk önce',
-        status: 'OK',
-        details: {
-          dnsSystem: '140.82.121.4 (15ms)',
-          dnsCloudflare: '140.82.121.4 (13ms)',
-          tls: 'TLSv1.3 / SNI doğrulandı',
-          http: 'HTTP 200 — 0/2 timeout',
-          log: [
-            '[probe:ist-tt-01] DNS(system) github.com -> 140.82.121.4 (15ms)',
-            '[probe:ist-tn-02] TCP 443 + TLSv1.3 handshake OK',
-            '[probe:ank-vf-01] HTTP GET https://github.com -> 200 OK (102ms)',
-            '[verdict] 3/3 probe erişilebilir -> OK',
-          ].join('\n'),
-        },
-      },
-    ];
-
-    let domains = [];
-
-    function init() {
-      try {
-        const savedUser = localStorage.getItem(STORAGE_KEY_USER);
-        if (savedUser) currentUser = JSON.parse(savedUser);
-      } catch (e) {}
-
-      try {
-        const savedDomains = localStorage.getItem(STORAGE_KEY_DOMAINS);
-        domains = savedDomains ? JSON.parse(savedDomains) : [...seedDomains];
-      } catch (e) {
-        domains = [...seedDomains];
-      }
-
-      syncViews();
+    :root {
+      --bg: #090c10;
+      --surface: #11161d;
+      --surface-2: #161d27;
+      --border: #232d3b;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    function saveDomains() {
-      try {
-        localStorage.setItem(STORAGE_KEY_DOMAINS, JSON.stringify(domains));
-      } catch (e) {}
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
 
-    function syncViews() {
-      const homeView = document.getElementById('homepageView');
-      const dashView = document.getElementById('dashboardView');
+    a { color: var(--accent); text-decoration: none; }
+    button, input { font-family: inherit; }
 
-      if (currentUser) {
-        homeView.classList.add('hidden');
-        dashView.classList.remove('hidden');
-        document.getElementById('userEmailBadge').textContent = currentUser.email;
-        renderTable();
-      } else {
-        dashView.classList.add('hidden');
-        homeView.classList.remove('hidden');
-      }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px;
     }
 
-    function openAuthModal(mode = 'login') {
-      setAuthMode(mode);
-      document.getElementById('authModal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('authEmail').focus(), 50);
+    /* Üst Menü */
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 12, 16, 0.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--ok);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.65);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
-    function closeAuthModal() {
-      document.getElementById('authModal').classList.add('hidden');
+    /* Butonlar & Formlar */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, opacity 0.15s;
+    }
+    .btn:hover { border-color: #3a4a60; background: var(--surface-2); }
+    .btn-primary {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      font-weight: 600;
+    }
+    .btn-primary:hover { opacity: 0.9; background: var(--text); }
+    .btn-danger {
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.08);
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.16); }
+
+    input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    label {
+      display: block;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
     }
 
-    function setAuthMode(mode) {
-      authMode = mode;
-      const loginBtn = document.getElementById('modeLoginBtn');
-      const regBtn = document.getElementById('modeRegisterBtn');
-      const title = document.getElementById('authModalTitle');
-      const submit = document.getElementById('authSubmitBtn');
-
-      if (mode === 'login') {
-        loginBtn.className = 'flex-1 py-1.5 rounded bg-surface text-white cursor-pointer';
-        regBtn.className = 'flex-1 py-1.5 rounded text-muted hover:text-gray-200 cursor-pointer';
-        title.textContent = 'Giriş Yap';
-        submit.textContent = 'Giriş Yap';
-      } else {
-        regBtn.className = 'flex-1 py-1.5 rounded bg-surface text-white cursor-pointer';
-        loginBtn.className = 'flex-1 py-1.5 rounded text-muted hover:text-gray-200 cursor-pointer';
-        title.textContent = 'Üye Ol';
-        submit.textContent = 'Hesap Oluştur';
-      }
+    /* Landing */
+    .hero {
+      padding: 96px 0 64px;
+      text-align: center;
+    }
+    .hero h1 {
+      margin: 0 auto 16px;
+      max-width: 680px;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 650;
+    }
+    .hero p {
+      margin: 0 auto 28px;
+      max-width: 540px;
+      color: var(--muted);
+      font-size: 16px;
+    }
+    .hero-cta {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
-    document.getElementById('authForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const email = document.getElementById('authEmail').value.trim().toLowerCase();
-      const password = document.getElementById('authPassword').value;
-      if (!email || password.length < 4) return;
-
-      currentUser = { email };
-      try {
-        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(currentUser));
-      } catch (err) {}
-
-      e.target.reset();
-      closeAuthModal();
-      syncViews();
-    });
-
-    function logoutUser() {
-      currentUser = null;
-      try {
-        localStorage.removeItem(STORAGE_KEY_USER);
-      } catch (err) {}
-      syncViews();
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      padding: 24px 0 88px;
+    }
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .step-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .step h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .step p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    /* Panel */
+    .dash { padding: 36px 0 80px; }
+    .dash-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .dash-top h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    .meta { color: var(--muted); font-size: 13px; font-family: var(--mono); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1.4fr auto;
+      gap: 12px;
+      align-items: end;
     }
 
-    function normalizeDomain(raw) {
-      return raw.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0].split(':')[0];
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
     }
-
-    function badgeClass(value) {
-      if (value === 'OK') return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
-      if (value === 'ŞÜPHELİ' || value === 'TIMEOUT_TLS' || value === 'TIMEOUT_HTTP') {
-        return 'bg-amber-500/10 text-amber-400 border-amber-500/30';
-      }
-      return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
     }
-
-    function renderBadge(value) {
-      return `<span class="inline-flex items-center px-2 py-0.5 rounded border font-mono text-[11px] font-medium ${badgeClass(value)}">${escapeHtml(value)}</span>`;
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
     }
-
-    function renderTable() {
-      const tbody = document.getElementById('domainTableBody');
-      document.getElementById('statTotal').textContent = domains.length;
-      document.getElementById('statOk').textContent = domains.filter(d => d.status === 'OK').length;
-      document.getElementById('statSuspect').textContent = domains.filter(d => d.status === 'ŞÜPHELİ').length;
-      document.getElementById('statBlocked').textContent = domains.filter(d => d.status === 'ENGEL').length;
-
-      if (domains.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center font-mono text-xs text-muted">Henüz domain eklenmedi.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = domains.map(item => `
-        <tr onclick="openDetailModal('${item.id}')" class="row-hover cursor-pointer transition">
-          <td class="px-4 py-3 font-mono text-xs sm:text-sm text-white">
-            ${escapeHtml(item.domain)}
-            ${item.webhook ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded border border-borderc bg-bg text-muted">hook</span>' : ''}
-          </td>
-          <td class="px-4 py-3">${renderBadge(item.tt)}</td>
-          <td class="px-4 py-3">${renderBadge(item.tn)}</td>
-          <td class="px-4 py-3">${renderBadge(item.vf)}</td>
-          <td class="px-4 py-3">${renderBadge(item.dns)}</td>
-          <td class="px-4 py-3 font-mono text-xs text-muted">${escapeHtml(item.lastChecked)}</td>
-          <td class="px-4 py-3 text-right">${renderBadge(item.status)}</td>
-        </tr>
-      `).join('');
+    th {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--surface-2);
     }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+    tbody tr:last-child td { border-bottom: none; }
 
-    function showToast(msg, tone = 'info') {
-      const el = document.getElementById('statusToast');
-      el.textContent = msg;
-      el.classList.remove('hidden', 'text-emerald-400', 'text-amber-400', 'text-rose-400', 'text-gray-300');
-      el.classList.add(
-        tone === 'ok' ? 'text-emerald-400' :
-        tone === 'warn' ? 'text-amber-400' :
-        tone === 'err' ? 'text-rose-400' : 'text-gray-300'
-      );
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 4000);
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      border: 1px solid var(--border);
     }
-
-    function simulateCheck(domain, webhook) {
-      const roll = Math.random();
-      if (roll < 0.45) {
-        return {
-          id: 'd-' + Date.now(),
-          domain,
-          webhook: webhook || null,
-          tt: 'OK', tn: 'OK', vf: 'OK', dns: 'OK',
-          lastChecked: 'az önce',
-          status: 'OK',
-          details: {
-            dnsSystem: '104.21.48.12 (13ms)',
-            dnsCloudflare: '104.21.48.12 (10ms)',
-            tls: 'TLSv1.3 / SNI doğrulandı',
-            http: 'HTTP 200 — 0/2 timeout',
-            log: `[probe:ist-tt-01] DNS(system) ${domain} -> 104.21.48.12 (13ms)\n[probe:ist-tt-01] DNS(1.1.1.1) ${domain} -> 104.21.48.12 (10ms)\n[probe:ist-tn-02] TLSv1.3 handshake OK (24ms)\n[probe:ank-vf-01] HTTP GET https://${domain} -> 200 OK (68ms)\n[verdict] 3/3 probe erişilebilir -> OK`,
-          },
-        };
-      }
-      if (roll < 0.75) {
-        return {
-          id: 'd-' + Date.now(),
-          domain,
-          webhook: webhook || null,
-          tt: 'TIMEOUT_TLS', tn: 'OK', vf: 'OK', dns: 'OK',
-          lastChecked: 'az önce',
-          status: 'ŞÜPHELİ',
-          details: {
-            dnsSystem: '172.67.190.41 (19ms)',
-            dnsCloudflare: '172.67.190.41 (11ms)',
-            tls: 'TT hattında TIMEOUT_TLS (SNI drop)',
-            http: 'TT: 2/2 tekrar timeout | TN/VF: 200',
-            log: `[probe:ist-tt-01] DNS(system) ${domain} -> 172.67.190.41 (19ms)\n[probe:ist-tt-01] TCP 443 connect OK (39ms)\n[probe:ist-tt-01] TLS ClientHello -> TIMEOUT_TLS (5000ms)\n[probe:ist-tt-01] retry #1 -> TIMEOUT_TLS (5000ms)\n[probe:ist-tn-02] HTTP GET https://${domain} -> 200 OK (77ms)\n[probe:ank-vf-01] HTTP GET https://${domain} -> 200 OK (84ms)\n[verdict] 1/3 probe sorunlu -> ŞÜPHELİ`,
-          },
-        };
-      }
-      return {
-        id: 'd-' + Date.now(),
-        domain,
-        webhook: webhook || null,
-        tt: 'SINKHOLE', tn: 'TIMEOUT_TLS', vf: 'SINKHOLE', dns: 'SINKHOLE',
-        lastChecked: 'az önce',
-        status: 'ENGEL',
-        details: {
-          dnsSystem: '195.175.254.2 (6ms)',
-          dnsCloudflare: '185.199.108.153 (12ms)',
-          tls: 'Sertifika uyuşmazlığı / SNI reset',
-          http: '2/2 tekrar başarısız — 3/3 onay',
-          log: `[probe:ist-tt-01] DNS(system) ${domain} -> 195.175.254.2 [SINKHOLE]\n[probe:ist-tt-01] DNS(1.1.1.1) ${domain} -> 185.199.108.153 (12ms)\n[probe:ist-tn-02] TLS ClientHello -> TIMEOUT_TLS (retry 2/2)\n[probe:ank-vf-01] DNS(system) ${domain} -> 0.0.0.0 [SINKHOLE]\n[webhook] ${webhook ? 'POST ' + webhook + ' tetiklendi' : 'Tanımlı webhook yok'}\n[verdict] 3/3 probe erişim engeli sinyali -> ENGEL`,
-        },
-      };
-    }
-
-    document.getElementById('domainForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const input = document.getElementById('domainInput');
-      const hookInput = document.getElementById('webhookInput');
-      const btn = document.getElementById('submitBtn');
-      const clean = normalizeDomain(input.value);
-      const hook = hookInput.value.trim();
-
-      if (!clean || !clean.includes('.')) {
-        showToast('Lütfen geçerli bir alan adı girin (ör. ornek.com).', 'err');
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'Kontrol ediliyor...';
-
-      setTimeout(() => {
-        const record = simulateCheck(clean, hook);
-        domains.unshift(record);
-        saveDomains();
-        renderTable();
-
-        input.value = '';
-        hookInput.value = '';
-        btn.disabled = false;
-        btn.textContent = 'Ekle ve Kontrol Et';
-
-        const tone = record.status === 'OK' ? 'ok' : (record.status === 'ŞÜPHELİ' ? 'warn' : 'err');
-        showToast(`[${record.domain}] kontrol tamamlandı -> ${record.status}`, tone);
-      }, 600);
-    });
-
-    function openDetailModal(id) {
-      const item = domains.find(d => d.id === id);
-      if (!item) return;
-
-      document.getElementById('detailDomain').textContent = item.domain;
-      document.getElementById('detailBadge').innerHTML = renderBadge(item.status);
-      document.getElementById('detailDnsCompare').textContent = `SYS: ${item.details.dnsSystem} | 1.1.1.1: ${item.details.dnsCloudflare}`;
-      document.getElementById('detailTls').textContent = item.details.tls;
-      document.getElementById('detailHttp').textContent = item.details.http;
-      document.getElementById('detailLog').textContent = item.details.log;
-
-      const whRow = document.getElementById('detailWebhookRow');
-      if (item.webhook) {
-        whRow.classList.remove('hidden');
-        document.getElementById('detailWebhook').textContent = item.webhook;
-      } else {
-        whRow.classList.add('hidden');
-      }
-
-      document.getElementById('detailModal').classList.remove('hidden');
-    }
-
-    function closeDetailModal() {
-      document.getElementById('detailModal').classList.add('hidden');
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeAuthModal();
-        closeDetailModal();
-      }
-    });
-    document.getElementById('authModal').addEventListener('click', (e) => {
-      if (e.target.id === 'authModal') closeAuthModal();
-    });
-    document.getElementById('detailModal').addEventListener('click', (e) => {
-      if (e.target.id === 'detailModal') closeDetailModal();
-    });
-
-    init();
-  </script>
-</body>
-</html>
+    .b-ok { color: #86efac; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.08); }
+    .b-warn { color: #fde68a; border-color: rgba
