@@ -40,7 +40,6 @@
       padding: 0 20px;
     }
 
-    /* Üst Menü */
     header {
       border-bottom: 1px solid var(--border);
       background: rgba(9, 12, 16, 0.85);
@@ -77,7 +76,6 @@
       gap: 8px;
     }
 
-    /* Butonlar & Formlar */
     .btn {
       border: 1px solid var(--border);
       background: var(--surface);
@@ -124,7 +122,6 @@
       margin-bottom: 6px;
     }
 
-    /* Landing */
     .hero {
       padding: 96px 0 64px;
       text-align: center;
@@ -179,7 +176,6 @@
       color: var(--muted);
     }
 
-    /* Panel */
     .dash { padding: 36px 0 80px; }
     .dash-top {
       display: flex;
@@ -264,7 +260,6 @@
       overflow: auto;
     }
 
-    /* Modal */
     .backdrop {
       position: fixed;
       inset: 0;
@@ -329,31 +324,30 @@
 <body>
   <header>
     <div class="wrap nav">
-      <a href="#" class="brand" onclick="handleBrandClick(event)">
+      <a href="#" class="brand" id="brandLink">
         <span class="dot"></span>
         <span>Probe TR</span>
       </a>
       <div class="nav-actions" id="guestNav">
-        <button class="btn" onclick="openAuth('login')">Giriş Yap</button>
-        <button class="btn btn-primary" onclick="openAuth('register')">Kayıt Ol</button>
+        <button type="button" class="btn" id="navLoginBtn">Giriş Yap</button>
+        <button type="button" class="btn btn-primary" id="navRegisterBtn">Kayıt Ol</button>
       </div>
       <div class="nav-actions hidden" id="userNav">
         <span class="meta" id="navEmail"></span>
-        <button class="btn" onclick="refreshAll()">Yenile</button>
-        <button class="btn" onclick="signOut()">Çıkış</button>
+        <button type="button" class="btn" id="refreshBtn">Yenile</button>
+        <button type="button" class="btn" id="logoutBtn">Çıkış</button>
       </div>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- Landing -->
     <section id="landingView">
       <div class="hero">
         <h1>Alan adlarınızın Türkiye ISS erişim durumunu izleyin.</h1>
         <p>DNS çözümleme, TLS/SNI kontrolü ve çoklu hat sinyallerini bir araya getirir; engel şüphesinde webhook bildirimi gönderir.</p>
         <div class="hero-cta">
-          <button class="btn btn-primary" onclick="openAuth('register')">Hemen Başla</button>
-          <button class="btn" onclick="openAuth('login')">Giriş Yap</button>
+          <button type="button" class="btn btn-primary" id="heroStartBtn">Hemen Başla</button>
+          <button type="button" class="btn" id="heroLoginBtn">Giriş Yap</button>
         </div>
       </div>
 
@@ -376,7 +370,6 @@
       </div>
     </section>
 
-    <!-- Giriş Sonrası Panel -->
     <section id="dashboardView" class="dash hidden">
       <div class="dash-top">
         <div>
@@ -386,7 +379,7 @@
       </div>
 
       <div class="card">
-        <form class="form-grid" onsubmit="handleAddDomain(event)">
+        <form class="form-grid" id="addDomainForm">
           <div>
             <label for="domainInput">Domain</label>
             <input id="domainInput" placeholder="ornek.com" required />
@@ -429,12 +422,11 @@
     </div>
   </footer>
 
-  <!-- Auth Modal -->
-  <div class="backdrop" id="authModal" onclick="if(event.target===this) closeAuth()">
+  <div class="backdrop" id="authModal">
     <div class="modal">
       <h3 id="authTitle">Giriş Yap</h3>
       <p id="authSubtitle">Hesabınıza erişin veya yeni kayıt oluşturun.</p>
-      <form onsubmit="handleAuth(event)">
+      <form id="authForm">
         <div class="field">
           <label for="authEmail">E-posta</label>
           <input id="authEmail" type="email" required autocomplete="email" />
@@ -444,4 +436,174 @@
           <input id="authPassword" type="password" minlength="6" required autocomplete="current-password" />
         </div>
         <div class="err" id="authErr"></div>
-        <div class="
+        <div class="notice" id="authNotice"></div>
+        <div class="modal-foot">
+          <button type="button" class="btn" id="switchAuthBtn">Kayıt Ol</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn" id="closeAuthBtn">Kapat</button>
+            <button type="submit" class="btn btn-primary" id="authSubmitBtn">Giriş Yap</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Modal ve UI bağlamalarını Supabase CDN'den bağımsız kur
+    (function initUiBindings() {
+      window.authMode = "login";
+
+      window.syncAuthModal = function () {
+        const isRegister = window.authMode === "register";
+        document.getElementById("authTitle").textContent = isRegister ? "Kayıt Ol" : "Giriş Yap";
+        document.getElementById("authSubtitle").textContent = isRegister
+          ? "Yeni hesap oluşturup alan adlarınızı ekleyin."
+          : "Kayıtlı e-posta ve şifrenizle devam edin.";
+        document.getElementById("authSubmitBtn").textContent = isRegister ? "Kayıt Ol" : "Giriş Yap";
+        document.getElementById("switchAuthBtn").textContent = isRegister ? "Giriş Yap" : "Kayıt Ol";
+      };
+
+      window.openAuth = function (mode) {
+        window.authMode = mode || "login";
+        document.getElementById("authErr").textContent = "";
+        document.getElementById("authNotice").textContent = "";
+        window.syncAuthModal();
+        document.getElementById("authModal").classList.add("open");
+      };
+
+      window.closeAuth = function () {
+        document.getElementById("authModal").classList.remove("open");
+      };
+
+      document.getElementById("brandLink").addEventListener("click", (e) => {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      document.getElementById("navLoginBtn").addEventListener("click", () => window.openAuth("login"));
+      document.getElementById("navRegisterBtn").addEventListener("click", () => window.openAuth("register"));
+      document.getElementById("heroStartBtn").addEventListener("click", () => window.openAuth("register"));
+      document.getElementById("heroLoginBtn").addEventListener("click", () => window.openAuth("login"));
+      document.getElementById("switchAuthBtn").addEventListener("click", () => {
+        window.authMode = window.authMode === "login" ? "register" : "login";
+        document.getElementById("authErr").textContent = "";
+        document.getElementById("authNotice").textContent = "";
+        window.syncAuthModal();
+      });
+      document.getElementById("closeAuthBtn").addEventListener("click", window.closeAuth);
+      document.getElementById("authModal").addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) window.closeAuth();
+      });
+    })();
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const SUPABASE_URL = "https://bxbdtkxrpgwlxjthkvqw.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_ke3asWQTnxdhshVpXfOgPQ_lC00dvTp";
+
+    const sb = (window.supabase && typeof window.supabase.createClient === "function")
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let currentUser = null;
+    let cachedDomains = [];
+
+    function normalizeDomain(raw) {
+      return raw
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, "")
+        .split("/")[0]
+        .split(":")[0];
+    }
+
+    function badgeClass(status) {
+      const s = (status || "").toUpperCase();
+      if (s === "OK") return "badge b-ok";
+      if (s.includes("TIMEOUT") || s.includes("SUSPECT") || s.includes("BLOCK")) return "badge b-bad";
+      if (s === "PENDING") return "badge b-muted";
+      return "badge b-warn";
+    }
+
+    function formatTime(iso) {
+      if (!iso) return "-";
+      try {
+        return new Date(iso).toLocaleString("tr-TR");
+      } catch {
+        return iso;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function setView(user) {
+      currentUser = user;
+      const landing = document.getElementById("landingView");
+      const dash = document.getElementById("dashboardView");
+      const guestNav = document.getElementById("guestNav");
+      const userNav = document.getElementById("userNav");
+
+      if (user) {
+        landing.classList.add("hidden");
+        dash.classList.remove("hidden");
+        guestNav.classList.add("hidden");
+        userNav.classList.remove("hidden");
+        document.getElementById("navEmail").textContent = user.email || "";
+        refreshAll();
+      } else {
+        landing.classList.remove("hidden");
+        dash.classList.add("hidden");
+        guestNav.classList.remove("hidden");
+        userNav.classList.add("hidden");
+        cachedDomains = [];
+      }
+    }
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("authErr");
+      const noticeEl = document.getElementById("authNotice");
+      errEl.textContent = "";
+      noticeEl.textContent = "";
+
+      if (!sb) {
+        errEl.textContent = "Supabase SDK yüklenemedi. Ağ/CDN veya sayfa önbelleğini kontrol edin.";
+        return;
+      }
+
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+
+      try {
+        if (window.authMode === "register") {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) throw error;
+          if (!data.session) {
+            noticeEl.textContent = "Kayıt tamamlandı. E-posta doğrulamasını onaylayıp giriş yapın.";
+            return;
+          }
+        } else {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+        }
+        window.closeAuth();
+      } catch (err) {
+        errEl.textContent = err.message || "İşlem başarısız.";
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      if (sb) await sb.auth.signOut();
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => refreshAll());
+
+    async function refreshAll() {
+      if (!currentUser || !sb) return;
+      await Promise.all([load
