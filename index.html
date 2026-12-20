@@ -449,7 +449,6 @@
   </div>
 
   <script>
-    // Modal ve UI bağlamalarını Supabase CDN'den bağımsız kur
     (function initUiBindings() {
       window.authMode = "login";
 
@@ -606,4 +605,143 @@
 
     async function refreshAll() {
       if (!currentUser || !sb) return;
-      await Promise.all([load
+      await Promise.all([loadProfile(), loadDomains()]);
+    }
+
+    async function loadProfile() {
+      const { data, error } = await sb
+        .from("profiles")
+        .select("plan_tier, max_domains")
+        .eq("id", currentUser.id)
+        .single();
+
+      const metaEl = document.getElementById("quotaMeta");
+      if (error || !data) {
+        metaEl.textContent = `Domain sayısı: ${cachedDomains.length}`;
+        return;
+      }
+      metaEl.textContent = `Plan: ${data.plan_tier} · Domain: ${cachedDomains.length}/${data.max_domains}`;
+    }
+
+    async function loadDomains() {
+      const tbody = document.getElementById("domainsBody");
+      const { data, error } = await sb
+        .from("domains")
+        .select(`
+          id, domain, webhook_url, is_active, last_status, last_checked_at,
+          check_reports (
+            id, probe_id, dns_ips, tls_ok, http_status, final_url, verdict, error_detail, checked_at
+          )
+        `)
+        .order("id", { ascending: false });
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="5" class="err">${escapeHtml(error.message)}</td></tr>`;
+        return;
+      }
+
+      cachedDomains = data || [];
+      loadProfile();
+
+      if (!cachedDomains.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="meta">Henüz domain eklenmemiş.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = cachedDomains.map((d) => {
+        const status = d.last_status || "pending";
+        const hook = d.webhook_url ? d.webhook_url : "-";
+        return `
+          <tr data-domain-id="${d.id}">
+            <td><strong>${escapeHtml(d.domain)}</strong></td>
+            <td><span class="${badgeClass(status)}">${escapeHtml(status)}</span></td>
+            <td class="meta">${escapeHtml(formatTime(d.last_checked_at))}</td>
+            <td class="meta">${escapeHtml(hook)}</td>
+            <td>
+              <button type="button" class="btn btn-danger" data-delete-id="${d.id}">Sil</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("domainsBody").addEventListener("click", async (e) => {
+      const delBtn = e.target.closest("[data-delete-id]");
+      if (delBtn) {
+        e.stopPropagation();
+        const domainId = Number(delBtn.getAttribute("data-delete-id"));
+        const { error } = await sb.from("domains").delete().eq("id", domainId);
+        if (error) {
+          document.getElementById("dashErr").textContent = error.message;
+          return;
+        }
+        await loadDomains();
+        return;
+      }
+
+      const row = e.target.closest("tr[data-domain-id]");
+      if (!row) return;
+      const domainId = Number(row.getAttribute("data-domain-id"));
+      const d = cachedDomains.find((x) => x.id === domainId);
+      if (!d) return;
+
+      const reports = (d.check_reports || [])
+        .slice()
+        .sort((a, b) => new Date(b.checked_at) - new Date(a.checked_at))
+        .slice(0, 5);
+
+      document.getElementById("reportLog").textContent = JSON.stringify({
+        domain: d.domain,
+        last_status: d.last_status,
+        last_checked_at: d.last_checked_at,
+        latest_reports: reports
+      }, null, 2);
+    });
+
+    document.getElementById("addDomainForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("dashErr");
+      const msgEl = document.getElementById("dashMsg");
+      errEl.textContent = "";
+      msgEl.textContent = "";
+
+      if (!sb || !currentUser) return;
+
+      const domain = normalizeDomain(document.getElementById("domainInput").value);
+      const webhookRaw = document.getElementById("webhookInput").value.trim();
+
+      if (!domain) {
+        errEl.textContent = "Geçerli bir domain girin.";
+        return;
+      }
+      if (webhookRaw && !webhookRaw.startsWith("https://")) {
+        errEl.textContent = "Webhook URL https:// ile başlamalı.";
+        return;
+      }
+
+      const { error } = await sb.from("domains").insert({
+        user_id: currentUser.id,
+        domain,
+        webhook_url: webhookRaw || null
+      });
+
+      if (error) {
+        errEl.textContent = error.message;
+        return;
+      }
+
+      document.getElementById("domainInput").value = "";
+      document.getElementById("webhookInput").value = "";
+      msgEl.textContent = `${domain} eklendi.`;
+      await loadDomains();
+    });
+
+    if (sb) {
+      sb.auth.getSession().then(({ data }) => setView(data.session?.user || null));
+      sb.auth.onAuthStateChange((_event, session) => setView(session?.user || null));
+    } else {
+      document.getElementById("authErr").textContent = "Supabase SDK yüklenemedi.";
+    }
+  </script>
+</body>
+</html>
