@@ -246,4 +246,476 @@
       border: 1px solid var(--border);
     }
     .b-ok { color: #86efac; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.08); }
-    .b-warn { color: #fde68a; border-color: rgba
+    .b-warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.08); }
+    .b-bad { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.08); }
+    .b-muted { color: var(--muted); }
+
+    .log-box {
+      margin-top: 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      max-height: 280px;
+      overflow: auto;
+    }
+
+    /* Modal */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+    }
+    .modal h3 { margin: 0 0 6px; font-size: 18px; }
+    .modal p { margin: 0 0 16px; font-size: 13.5px; color: var(--muted); }
+    .field { margin-bottom: 12px; }
+    .modal-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .err {
+      color: #fca5a5;
+      font-size: 13px;
+      margin-top: 8px;
+      min-height: 18px;
+    }
+    .notice {
+      color: #86efac;
+      font-size: 13px;
+      margin-top: 8px;
+      min-height: 18px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0;
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 760px) {
+      .steps { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="#" class="brand" onclick="handleBrandClick(event)">
+        <span class="dot"></span>
+        <span>Probe TR</span>
+      </a>
+      <div class="nav-actions" id="guestNav">
+        <button class="btn" onclick="openAuth('login')">Giriş Yap</button>
+        <button class="btn btn-primary" onclick="openAuth('register')">Kayıt Ol</button>
+      </div>
+      <div class="nav-actions hidden" id="userNav">
+        <span class="meta" id="navEmail"></span>
+        <button class="btn" onclick="refreshAll()">Yenile</button>
+        <button class="btn" onclick="signOut()">Çıkış</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Landing -->
+    <section id="landingView">
+      <div class="hero">
+        <h1>Alan adlarınızın Türkiye ISS erişim durumunu izleyin.</h1>
+        <p>DNS çözümleme, TLS/SNI kontrolü ve çoklu hat sinyallerini bir araya getirir; engel şüphesinde webhook bildirimi gönderir.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary" onclick="openAuth('register')">Hemen Başla</button>
+          <button class="btn" onclick="openAuth('login')">Giriş Yap</button>
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">01</div>
+          <h3>Domain Kaydet</h3>
+          <p>İzlemek istediğiniz alan adını ve isteğe bağlı webhook adresini panele ekleyin.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <h3>Çoklu Kontrol</h3>
+          <p>Bağlı ajanlar DNS, TCP/TLS ve HTTP yanıtlarını periyodik olarak doğrular.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <h3>Anlık Bildirim</h3>
+          <p>Tekrarlı kesinti veya engel sinyali kesinleştiğinde uç noktanıza haber düşer.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Giriş Sonrası Panel -->
+    <section id="dashboardView" class="dash hidden">
+      <div class="dash-top">
+        <div>
+          <h2>Kontrol Paneli</h2>
+          <div class="meta" id="quotaMeta">Kota bilgisi yükleniyor...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <form class="form-grid" onsubmit="handleAddDomain(event)">
+          <div>
+            <label for="domainInput">Domain</label>
+            <input id="domainInput" placeholder="ornek.com" required />
+          </div>
+          <div>
+            <label for="webhookInput">Webhook URL (opsiyonel)</label>
+            <input id="webhookInput" type="url" placeholder="https://example.com/webhook" />
+          </div>
+          <button type="submit" class="btn btn-primary">Ekle</button>
+        </form>
+        <div id="dashMsg" class="notice"></div>
+        <div id="dashErr" class="err"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>Son Durum</th>
+              <th>Son Kontrol</th>
+              <th>Webhook</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="domainsBody">
+            <tr><td colspan="5" class="meta">Yükleniyor...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="log-box" id="reportLog">Detay görmek için bir domain satırına tıklayın.</div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex; justify-content:space-between; width:100%; flex-wrap:wrap; gap:12px;">
+      <span>Probe TR</span>
+      <span class="meta">DNS · TLS/SNI · HTTP</span>
+    </div>
+  </footer>
+
+  <!-- Auth Modal -->
+  <div class="backdrop" id="authModal" onclick="if(event.target===this) closeAuth()">
+    <div class="modal">
+      <h3 id="authTitle">Giriş Yap</h3>
+      <p id="authSubtitle">Hesabınıza erişin veya yeni kayıt oluşturun.</p>
+      <form onsubmit="handleAuth(event)">
+        <div class="field">
+          <label for="authEmail">E-posta</label>
+          <input id="authEmail" type="email" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="authPassword">Şifre</label>
+          <input id="authPassword" type="password" minlength="6" required autocomplete="current-password" />
+        </div>
+        <div class="err" id="authErr"></div>
+        <div class="notice" id="authNotice"></div>
+        <div class="modal-foot">
+          <button type="button" class="btn" id="switchAuthBtn" onclick="toggleAuthMode()">Kayıt Ol</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn" onclick="closeAuth()">Kapat</button>
+            <button type="submit" class="btn btn-primary" id="authSubmitBtn">Giriş Yap</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Kendi Supabase proje bilgilerinle değiştir (yalnızca anon/publishable key)
+    const SUPABASE_URL = "https://bxbdtkxrpgwlxjthkvqw.supabase.co/rest/v1/";
+    const SUPABASE_ANON_KEY = "sb_publishable_ke3asWQTnxdhshVpXfOgPQ_lC00dvTp";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let authMode = "login";
+    let currentUser = null;
+    let cachedDomains = [];
+
+    function normalizeDomain(raw) {
+      return raw
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, "")
+        .split("/")[0]
+        .split(":")[0];
+    }
+
+    function badgeClass(status) {
+      const s = (status || "").toUpperCase();
+      if (s === "OK") return "badge b-ok";
+      if (s.includes("TIMEOUT") || s.includes("SUSPECT") || s.includes("BLOCK")) return "badge b-bad";
+      if (s === "PENDING") return "badge b-muted";
+      return "badge b-warn";
+    }
+
+    function formatTime(iso) {
+      if (!iso) return "-";
+      try {
+        return new Date(iso).toLocaleString("tr-TR");
+      } catch {
+        return iso;
+      }
+    }
+
+    function openAuth(mode) {
+      authMode = mode;
+      document.getElementById("authErr").textContent = "";
+      document.getElementById("authNotice").textContent = "";
+      syncAuthModal();
+      document.getElementById("authModal").classList.add("open");
+    }
+
+    function closeAuth() {
+      document.getElementById("authModal").classList.remove("open");
+    }
+
+    function toggleAuthMode() {
+      authMode = authMode === "login" ? "register" : "login";
+      document.getElementById("authErr").textContent = "";
+      document.getElementById("authNotice").textContent = "";
+      syncAuthModal();
+    }
+
+    function syncAuthModal() {
+      const isRegister = authMode === "register";
+      document.getElementById("authTitle").textContent = isRegister ? "Kayıt Ol" : "Giriş Yap";
+      document.getElementById("authSubtitle").textContent = isRegister
+        ? "Yeni hesap oluşturup alan adlarınızı ekleyin."
+        : "Kayıtlı e-posta ve şifrenizle devam edin.";
+      document.getElementById("authSubmitBtn").textContent = isRegister ? "Kayıt Ol" : "Giriş Yap";
+      document.getElementById("switchAuthBtn").textContent = isRegister ? "Giriş Yap" : "Kayıt Ol";
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const errEl = document.getElementById("authErr");
+      const noticeEl = document.getElementById("authNotice");
+      errEl.textContent = "";
+      noticeEl.textContent = "";
+
+      try {
+        if (authMode === "register") {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) throw error;
+          if (!data.session) {
+            noticeEl.textContent = "Kayıt tamamlandı. E-posta doğrulamasını onaylayıp giriş yapın.";
+            return;
+          }
+        } else {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+        }
+        closeAuth();
+      } catch (err) {
+        errEl.textContent = err.message || "İşlem başarısız.";
+      }
+    }
+
+    async function signOut() {
+      await sb.auth.signOut();
+    }
+
+    function handleBrandClick(e) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function setView(user) {
+      currentUser = user;
+      const landing = document.getElementById("landingView");
+      const dash = document.getElementById("dashboardView");
+      const guestNav = document.getElementById("guestNav");
+      const userNav = document.getElementById("userNav");
+
+      if (user) {
+        landing.classList.add("hidden");
+        dash.classList.remove("hidden");
+        guestNav.classList.add("hidden");
+        userNav.classList.remove("hidden");
+        document.getElementById("navEmail").textContent = user.email || "";
+        refreshAll();
+      } else {
+        landing.classList.remove("hidden");
+        dash.classList.add("hidden");
+        guestNav.classList.remove("hidden");
+        userNav.classList.add("hidden");
+        cachedDomains = [];
+      }
+    }
+
+    async function refreshAll() {
+      if (!currentUser) return;
+      await Promise.all([loadProfile(), loadDomains()]);
+    }
+
+    async function loadProfile() {
+      const { data, error } = await sb
+        .from("profiles")
+        .select("plan_tier, max_domains")
+        .eq("id", currentUser.id)
+        .single();
+
+      const metaEl = document.getElementById("quotaMeta");
+      if (error || !data) {
+        metaEl.textContent = `Domain sayısı: ${cachedDomains.length}`;
+        return;
+      }
+      metaEl.textContent = `Plan: ${data.plan_tier} · Domain: ${cachedDomains.length}/${data.max_domains}`;
+    }
+
+    async function loadDomains() {
+      const tbody = document.getElementById("domainsBody");
+      const { data, error } = await sb
+        .from("domains")
+        .select(`
+          id, domain, webhook_url, is_active, last_status, last_checked_at,
+          check_reports (
+            id, probe_id, dns_ips, tls_ok, http_status, final_url, verdict, error_detail, checked_at
+          )
+        `)
+        .order("id", { ascending: false });
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="5" class="err">${error.message}</td></tr>`;
+        return;
+      }
+
+      cachedDomains = data || [];
+      loadProfile();
+
+      if (!cachedDomains.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="meta">Henüz domain eklenmemiş.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = cachedDomains.map((d) => {
+        const status = d.last_status || "pending";
+        const hook = d.webhook_url ? d.webhook_url : "-";
+        return `
+          <tr onclick="showDomainLog(${d.id})">
+            <td><strong>${escapeHtml(d.domain)}</strong></td>
+            <td><span class="${badgeClass(status)}">${escapeHtml(status)}</span></td>
+            <td class="meta">${escapeHtml(formatTime(d.last_checked_at))}</td>
+            <td class="meta">${escapeHtml(hook)}</td>
+            <td onclick="event.stopPropagation()">
+              <button class="btn btn-danger" onclick="deleteDomain(${d.id})">Sil</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function showDomainLog(domainId) {
+      const d = cachedDomains.find((x) => x.id === domainId);
+      if (!d) return;
+      const reports = (d.check_reports || [])
+        .slice()
+        .sort((a, b) => new Date(b.checked_at) - new Date(a.checked_at))
+        .slice(0, 5);
+
+      document.getElementById("reportLog").textContent = JSON.stringify({
+        domain: d.domain,
+        last_status: d.last_status,
+        last_checked_at: d.last_checked_at,
+        latest_reports: reports
+      }, null, 2);
+    }
+
+    async function handleAddDomain(e) {
+      e.preventDefault();
+      const errEl = document.getElementById("dashErr");
+      const msgEl = document.getElementById("dashMsg");
+      errEl.textContent = "";
+      msgEl.textContent = "";
+
+      const domain = normalizeDomain(document.getElementById("domainInput").value);
+      const webhookRaw = document.getElementById("webhookInput").value.trim();
+
+      if (!domain) {
+        errEl.textContent = "Geçerli bir domain girin.";
+        return;
+      }
+
+      if (webhookRaw && !webhookRaw.startsWith("https://")) {
+        errEl.textContent = "Webhook URL https:// ile başlamalı.";
+        return;
+      }
+
+      const { error } = await sb.from("domains").insert({
+        user_id: currentUser.id,
+        domain,
+        webhook_url: webhookRaw || null
+      });
+
+      if (error) {
+        errEl.textContent = error.message;
+        return;
+      }
+
+      document.getElementById("domainInput").value = "";
+      document.getElementById("webhookInput").value = "";
+      msgEl.textContent = `${domain} eklendi.`;
+      await loadDomains();
+    }
+
+    async function deleteDomain(domainId) {
+      const { error } = await sb.from("domains").delete().eq("id", domainId);
+      if (error) {
+        document.getElementById("dashErr").textContent = error.message;
+        return;
+      }
+      await loadDomains();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    sb.auth.getSession().then(({ data }) => setView(data.session?.user || null));
+    sb.auth.onAuthStateChange((_event, session) => setView(session?.user || null));
+  </script>
+</body>
+</html>
