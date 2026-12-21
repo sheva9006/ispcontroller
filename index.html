@@ -188,6 +188,83 @@
     .dash-top h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
     .meta { color: var(--muted); font-size: 13px; font-family: var(--mono); }
 
+    /* Slot Grid Styles */
+    .slot-section-title {
+      font-size: 12px;
+      font-family: var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .slot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 112px;
+      transition: border-color 0.15s, background 0.15s, transform 0.15s;
+    }
+    .slot-card.unlocked {
+      border-color: rgba(56, 189, 248, 0.35);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.06), var(--surface));
+    }
+    .slot-card.occupied {
+      border-color: rgba(34, 197, 94, 0.35);
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.06), var(--surface));
+    }
+    .slot-card.locked {
+      border-style: dashed;
+      border-color: #2f3b4d;
+      background: rgba(17, 22, 29, 0.65);
+      cursor: pointer;
+    }
+    .slot-card.locked:hover {
+      border-color: var(--accent);
+      background: var(--surface-2);
+      transform: translateY(-1px);
+    }
+    .slot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .slot-icon {
+      font-size: 14px;
+      line-height: 1;
+    }
+    .slot-title {
+      font-weight: 600;
+      font-size: 14px;
+      margin: 8px 0 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .slot-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .slot-price {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -289,6 +366,27 @@
       gap: 10px;
       margin-top: 14px;
     }
+    .price-summary {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .price-summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .price-summary-row:last-child {
+      margin-bottom: 0;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-weight: 700;
+      color: var(--text);
+    }
     .err {
       color: #fca5a5;
       font-size: 13px;
@@ -318,6 +416,7 @@
     @media (max-width: 760px) {
       .steps { grid-template-columns: 1fr; }
       .form-grid { grid-template-columns: 1fr; }
+      .slots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -374,9 +473,13 @@
       <div class="dash-top">
         <div>
           <h2>Kontrol Paneli</h2>
-          <div class="meta" id="quotaMeta">Kota bilgisi yükleniyor...</div>
+          <div class="meta" id="quotaMeta">Kota ve slot bilgisi yükleniyor...</div>
         </div>
+        <button type="button" class="btn btn-primary" id="buySlotTopBtn">+ Yeni Slot Aç</button>
       </div>
+
+      <div class="slot-section-title">Domain Slotları (1. Slot: $100 · Ek Slot: $20)</div>
+      <div class="slots-grid" id="slotsGrid"></div>
 
       <div class="card">
         <form class="form-grid" id="addDomainForm">
@@ -390,6 +493,7 @@
           </div>
           <button type="submit" class="btn btn-primary">Ekle</button>
         </form>
+        <div class="meta" id="nextDomainPrice" style="margin-top: 8px;"></div>
         <div id="dashMsg" class="notice"></div>
         <div id="dashErr" class="err"></div>
       </div>
@@ -422,6 +526,7 @@
     </div>
   </footer>
 
+  <!-- Auth Modal -->
   <div class="backdrop" id="authModal">
     <div class="modal">
       <h3 id="authTitle">Giriş Yap</h3>
@@ -445,6 +550,37 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Slot Purchase Modal -->
+  <div class="backdrop" id="buyModal">
+    <div class="modal">
+      <h3 id="buyTitle">Ek Domain Slotu Aç</h3>
+      <p id="buySubtitle">Ödeme entegrasyonu bağlandığında bu adım doğrudan ödeme sayfasına yönlendirilecektir.</p>
+      <div class="price-summary">
+        <div class="price-summary-row">
+          <span>Hedef Slot</span>
+          <span id="buySlotNum">#2</span>
+        </div>
+        <div class="price-summary-row">
+          <span>Mevcut Açık Slot</span>
+          <span id="buyCurrentCount">1</span>
+        </div>
+        <div class="price-summary-row">
+          <span>Slot Ücreti</span>
+          <span id="buySlotPrice">$20</span>
+        </div>
+        <div class="price-summary-row">
+          <span>Yeni Toplam Değer</span>
+          <span id="buyNewTotal">$120</span>
+        </div>
+      </div>
+      <div class="err" id="buyErr"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="closeBuyBtn">Vazgeç</button>
+        <button type="button" class="btn btn-primary" id="confirmBuyBtn">Satın Al (Demo: Aç)</button>
+      </div>
     </div>
   </div>
 
@@ -474,6 +610,10 @@
         document.getElementById("authModal").classList.remove("open");
       };
 
+      window.closeBuy = function () {
+        document.getElementById("buyModal").classList.remove("open");
+      };
+
       document.getElementById("brandLink").addEventListener("click", (e) => {
         e.preventDefault();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -492,6 +632,10 @@
       document.getElementById("authModal").addEventListener("click", (e) => {
         if (e.target === e.currentTarget) window.closeAuth();
       });
+      document.getElementById("closeBuyBtn").addEventListener("click", window.closeBuy);
+      document.getElementById("buyModal").addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) window.closeBuy();
+      });
     })();
   </script>
 
@@ -506,6 +650,17 @@
 
     let currentUser = null;
     let cachedDomains = [];
+    let unlockedSlots = 1; // Varsayılan olarak profiles.max_domains ile güncellenir
+    let profileTier = "free";
+
+    function calcPricing(slotCount) {
+      if (slotCount <= 0) return 0;
+      return 100 + (slotCount - 1) * 20;
+    }
+
+    function slotPrice(slotNumber) {
+      return slotNumber === 1 ? 100 : 20;
+    }
 
     function normalizeDomain(raw) {
       return raw
@@ -540,6 +695,118 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
+
+    function openBuyModal(targetSlotNumber) {
+      const nextNum = targetSlotNumber || (unlockedSlots + 1);
+      const price = slotPrice(nextNum);
+      const newTotal = calcPricing(unlockedSlots + 1);
+
+      document.getElementById("buyTitle").textContent = `${nextNum}. Domain Slotunu Aç`;
+      document.getElementById("buySlotNum").textContent = `#${nextNum}`;
+      document.getElementById("buyCurrentCount").textContent = `${unlockedSlots} slot`;
+      document.getElementById("buySlotPrice").textContent = `$${price}`;
+      document.getElementById("buyNewTotal").textContent = `$${newTotal}`;
+      document.getElementById("buyErr").textContent = "";
+      document.getElementById("buyModal").classList.add("open");
+    }
+
+    function renderSlots() {
+      const grid = document.getElementById("slotsGrid");
+      const metaEl = document.getElementById("quotaMeta");
+      const nextEl = document.getElementById("nextDomainPrice");
+
+      const currentTotalValue = calcPricing(unlockedSlots);
+      metaEl.textContent = `Plan: ${profileTier} · Kullanılan: ${cachedDomains.length}/${unlockedSlots} slot · Paket Değeri: $${currentTotalValue}`;
+
+      if (cachedDomains.length < unlockedSlots) {
+        nextEl.textContent = `Boşta ${unlockedSlots - cachedDomains.length} açık slotunuz var. Hemen yeni domain ekleyebilirsiniz.`;
+      } else {
+        const nextPrice = slotPrice(unlockedSlots + 1);
+        nextEl.textContent = `Tüm slotlar dolu. Yeni slot açmak için: $${nextPrice} (Toplam ${unlockedSlots + 1} slot → $${currentTotalValue + nextPrice})`;
+      }
+
+      // En az 4 kart göster, açık slot arttıkça en az +2 kilitli kart daha ekle
+      const totalVisible = Math.max(4, unlockedSlots + 2);
+      const cards = [];
+
+      for (let i = 1; i <= totalVisible; i++) {
+        const domainObj = cachedDomains[i - 1];
+        if (i <= unlockedSlots) {
+          if (domainObj) {
+            cards.push(`
+              <div class="slot-card occupied">
+                <div class="slot-head">
+                  <span>SLOT #${i}</span>
+                  <span class="slot-icon">●</span>
+                </div>
+                <div>
+                  <div class="slot-title">${escapeHtml(domainObj.domain)}</div>
+                  <div class="slot-sub">Aktif · $${slotPrice(i)}</div>
+                </div>
+              </div>
+            `);
+          } else {
+            cards.push(`
+              <div class="slot-card unlocked">
+                <div class="slot-head">
+                  <span>SLOT #${i}</span>
+                  <span class="slot-icon">○</span>
+                </div>
+                <div>
+                  <div class="slot-title">Boş Slot</div>
+                  <div class="slot-sub">Domain eklemeye hazır</div>
+                </div>
+              </div>
+            `);
+          }
+        } else {
+          cards.push(`
+            <div class="slot-card locked" data-buy-slot="${i}">
+              <div class="slot-head">
+                <span>SLOT #${i}</span>
+                <span class="slot-icon">🔒</span>
+              </div>
+              <div>
+                <div class="slot-title">Kilitli Slot</div>
+                <div class="slot-price">+$${slotPrice(i)} · Aç</div>
+              </div>
+            </div>
+          `);
+        }
+      }
+
+      grid.innerHTML = cards.join("");
+    }
+
+    document.getElementById("slotsGrid").addEventListener("click", (e) => {
+      const lockedCard = e.target.closest("[data-buy-slot]");
+      if (!lockedCard) return;
+      openBuyModal(unlockedSlots + 1);
+    });
+
+    document.getElementById("buySlotTopBtn").addEventListener("click", () => {
+      openBuyModal(unlockedSlots + 1);
+    });
+
+    document.getElementById("confirmBuyBtn").addEventListener("click", async () => {
+      const errEl = document.getElementById("buyErr");
+      errEl.textContent = "";
+      unlockedSlots += 1;
+
+      // Demo olarak Supabase profiles.max_domains alanını güncellemeyi dene (RLS izin veriyorsa kalıcı olur)
+      if (sb && currentUser) {
+        const { error } = await sb
+          .from("profiles")
+          .update({ max_domains: unlockedSlots })
+          .eq("id", currentUser.id);
+        if (error) {
+          console.warn("profiles update RLS/hata:", error.message);
+        }
+      }
+
+      window.closeBuy();
+      renderSlots();
+    });
 
     function setView(user) {
       currentUser = user;
@@ -615,12 +882,11 @@
         .eq("id", currentUser.id)
         .single();
 
-      const metaEl = document.getElementById("quotaMeta");
-      if (error || !data) {
-        metaEl.textContent = `Domain sayısı: ${cachedDomains.length}`;
-        return;
+      if (!error && data) {
+        profileTier = data.plan_tier || "free";
+        unlockedSlots = Math.max(data.max_domains || 1, cachedDomains.length || 1);
       }
-      metaEl.textContent = `Plan: ${data.plan_tier} · Domain: ${cachedDomains.length}/${data.max_domains}`;
+      renderSlots();
     }
 
     async function loadDomains() {
@@ -633,7 +899,7 @@
             id, probe_id, dns_ips, tls_ok, http_status, final_url, verdict, error_detail, checked_at
           )
         `)
-        .order("id", { ascending: false });
+        .order("id", { ascending: true });
 
       if (error) {
         tbody.innerHTML = `<tr><td colspan="5" class="err">${escapeHtml(error.message)}</td></tr>`;
@@ -641,7 +907,10 @@
       }
 
       cachedDomains = data || [];
-      loadProfile();
+      if (cachedDomains.length > unlockedSlots) {
+        unlockedSlots = cachedDomains.length;
+      }
+      renderSlots();
 
       if (!cachedDomains.length) {
         tbody.innerHTML = `<tr><td colspan="5" class="meta">Henüz domain eklenmemiş.</td></tr>`;
@@ -706,6 +975,11 @@
       msgEl.textContent = "";
 
       if (!sb || !currentUser) return;
+
+      if (cachedDomains.length >= unlockedSlots) {
+        openBuyModal(unlockedSlots + 1);
+        return;
+      }
 
       const domain = normalizeDomain(document.getElementById("domainInput").value);
       const webhookRaw = document.getElementById("webhookInput").value.trim();
